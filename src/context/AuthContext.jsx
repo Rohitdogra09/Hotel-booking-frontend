@@ -1,9 +1,7 @@
 import { createContext, useContext, useState } from "react";
 
-// Create context
 const AuthContext = createContext(null);
 
-// Provider component
 export const AuthProvider = ({ children }) => {
 
   const [user, setUser] = useState(() => {
@@ -11,14 +9,20 @@ export const AuthProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
 
-  const login = (userData) => {
+  // ✅ Save user + JWT token on login
+  const login = (userData, token) => {
     setUser(userData);
     localStorage.setItem("hotel_user", JSON.stringify(userData));
+    if (token) {
+      localStorage.setItem("hotel_token", token);
+    }
   };
 
+  // ✅ Clear user + token on logout
   const logout = () => {
     setUser(null);
     localStorage.removeItem("hotel_user");
+    localStorage.removeItem("hotel_token");
   };
 
   return (
@@ -28,5 +32,4 @@ export const AuthProvider = ({ children }) => {
   );
 };
 
-// ✅ THIS is what was missing — named export
 export const useAuth = () => useContext(AuthContext);

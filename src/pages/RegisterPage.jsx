@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import API from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 
 function RegisterPage() {
   const navigate = useNavigate();
+  const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
@@ -11,6 +13,7 @@ function RegisterPage() {
     lastName: "",
     email: "",
     password: "",
+    confirmPassword: "",
     phone: "",
     role: "CUSTOMER",
   });
@@ -21,12 +24,37 @@ function RegisterPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    // ✅ Check passwords match
+    if (form.password !== form.confirmPassword) {
+      setError("Passwords do not match!");
+      return;
+    }
+
     setLoading(true);
     setError("");
     try {
-      await API.post("/api/users", form);
-      alert("Registration successful! Please login.");
-      navigate("/login");
+      const res = await API.post("/api/users", {
+        firstName: form.firstName,
+        lastName: form.lastName,
+        email: form.email,
+        password: form.password,
+        phone: form.phone,
+        role: form.role,
+      });
+
+      const data = res.data;
+
+      // ✅ Auto login after register
+      login({
+        id: data.userId,
+        firstName: data.firstName,
+        lastName: data.lastName,
+        email: data.email,
+        role: data.role,
+      }, data.token);
+
+      navigate("/hotels");
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed");
     } finally {
@@ -78,6 +106,14 @@ function RegisterPage() {
           />
 
           <input
+            name="phone"
+            placeholder="Phone Number"
+            value={form.phone}
+            onChange={handleChange}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+          />
+
+          <input
             name="password"
             type="password"
             placeholder="Password"
@@ -87,20 +123,30 @@ function RegisterPage() {
             className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
           />
 
+          {/* ✅ Confirm Password */}
           <input
-            name="phone"
-            placeholder="Phone Number"
-            value={form.phone}
+            name="confirmPassword"
+            type="password"
+            placeholder="Confirm Password"
+            value={form.confirmPassword}
             onChange={handleChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400"
+            required
+            className={`w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-400 ${
+              form.confirmPassword && form.password !== form.confirmPassword
+                ? "border-red-400"
+                : "border-gray-300"
+            }`}
           />
+          {form.confirmPassword && form.password !== form.confirmPassword && (
+            <p className="text-red-500 text-xs">Passwords do not match</p>
+          )}
 
           <button
             type="submit"
             disabled={loading}
             className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition font-medium"
           >
-            {loading ? "Registering..." : "Register"}
+            {loading ? "Creating Account..." : "Register"}
           </button>
         </form>
 

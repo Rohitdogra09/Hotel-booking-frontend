@@ -10,15 +10,27 @@ function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user) {
-      navigate("/login");
-      return;
-    }
+    if (!user) { navigate("/login"); return; }
     API.get(`/api/bookings/user/${user.id}`)
       .then((res) => setBookings(res.data))
       .catch(console.error)
       .finally(() => setLoading(false));
   }, [user]);
+
+  // ✅ Cancel booking handler
+  const handleCancel = async (bookingId) => {
+    if (!window.confirm("Are you sure you want to cancel this booking?")) return;
+    try {
+      await API.put(`/api/bookings/${bookingId}/cancel`);
+      // Update local state
+      setBookings(bookings.map((b) =>
+        b.id === bookingId ? { ...b, status: "CANCELLED" } : b
+      ));
+      alert("Booking cancelled successfully! Room is now available.");
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to cancel booking");
+    }
+  };
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -96,6 +108,17 @@ function MyBookingsPage() {
                   </p>
                 </div>
               </div>
+
+              {/* ✅ Cancel button — only for PENDING or CONFIRMED */}
+              {(booking.status === "PENDING" ||
+                booking.status === "CONFIRMED") && (
+                <button
+                  onClick={() => handleCancel(booking.id)}
+                  className="mt-4 bg-red-100 text-red-600 px-4 py-2 rounded-lg text-sm hover:bg-red-200 transition font-medium"
+                >
+                  Cancel Booking
+                </button>
+              )}
             </div>
           ))}
         </div>
